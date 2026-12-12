@@ -1,0 +1,14 @@
+# MapProxy (map tile cache / reprojection) — installed by tak-management/deploy.
+# Tiles on http://<tailnet host>:8100/mapproxy/... — tailnet only (firewall).
+# Configuration and the tile cache live in ./config (owned by uid 1000).
+name: tak-mapproxy
+
+services:
+  mapproxy:
+    image: @@MAPPROXY_IMAGE@@
+    container_name: mapproxy
+    restart: unless-stopped
+    volumes:
+      - ./config:/mapproxy/config
+    ports:
+      - "8100:9090"

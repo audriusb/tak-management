@@ -1,0 +1,65 @@
+# MapProxy configuration — written ONCE by tak-management/deploy, then yours
+# to edit (deploy never overwrites it). Apply changes: docker restart mapproxy
+# Reference: https://mapproxy.github.io/mapproxy/latest/configuration.html
+#
+# This starter serves one layer, "osm": OpenStreetMap tiles cached on this
+# server. Tile URL for ATAK/TAKX (XYZ, WebMercator):
+#   http://@@TAILNET_HOST@@:8100/mapproxy/wmts/osm/webmercator/{z}/{x}/{y}.png
+#
+# OpenStreetMap's tile servers are a donated service with a usage policy
+# (https://operations.osmfoundation.org/policies/tiles/): no bulk downloads.
+# Do not seed deep zoom levels from it; for real use put your own sources
+# here. For national grids / other projections see
+# deploy/examples/mapproxy-national-grid.
+
+services:
+  demo:
+  tms:
+    use_grid_names: true
+    origin: nw
+  wmts:
+    restful: true
+  wms:
+    md:
+      title: TAK maps
+
+layers:
+  - name: osm
+    title: OpenStreetMap
+    sources: [osm_cache]
+
+caches:
+  osm_cache:
+    grids: [webmercator]
+    sources: [osm_tiles]
+    format: image/png
+    # Tiles fetched once are kept (disk). Delete config/cache_data to reset.
+    cache:
+      type: file
+      directory_layout: tms
+
+sources:
+  osm_tiles:
+    type: tile
+    grid: webmercator
+    url: https://tile.openstreetmap.org/%(z)s/%(x)s/%(y)s.png
+    http:
+      headers:
+        # OSM requires an identifying User-Agent with a contact.
+        User-Agent: "TAK stack MapProxy (contact: @@MAPPROXY_CONTACT@@)"
+
+grids:
+  webmercator:
+    base: GLOBAL_WEBMERCATOR
+    origin: nw
+
+globals:
+  cache:
+    base_dir: /mapproxy/config/cache_data
+    lock_dir: /mapproxy/config/cache_data/locks
+    tile_lock_dir: /mapproxy/config/cache_data/tile_locks
+    concurrent_tile_creators: 4
+    # identical single-color tiles (sea, empty) stored once
+    link_single_color_images: true
+  image:
+    resampling_method: bilinear

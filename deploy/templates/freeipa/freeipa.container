@@ -1,0 +1,37 @@
+# FreeIPA directory — systemd quadlet (podman), installed by tak-management/deploy.
+# Managed as: systemctl {start,stop,status} freeipa
+#
+# podman, not docker: the FreeIPA image runs systemd inside the container,
+# which podman supports natively.
+#
+# Published ports:
+#   389/636  LDAP + LDAPS for Keycloak and TAK Server (containers reach it via
+#            the host); the firewall keeps them off the internet.
+#   127.0.0.1:@@IPA_HTTPS_PORT@@ web UI, only through nginx (tailnet-only vhost).
+# No Kerberos/DNS/NTP ports: no machine joins this domain, users only log in
+# through Keycloak and TAK Server (LDAP binds).
+
+[Unit]
+Description=FreeIPA directory (TAK stack)
+After=network-online.target
+Wants=network-online.target
+
+[Container]
+Image=@@FREEIPA_IMAGE@@
+ContainerName=@@IPA_CONTAINER@@
+HostName=@@IPA_HOST@@
+Environment=IPA_SERVER_HOSTNAME=@@IPA_HOST@@
+Environment=TZ=@@TZ@@
+Volume=@@STACK_DIR@@/freeipa/data:/data:Z
+PublishPort=389:389
+PublishPort=636:636
+PublishPort=127.0.0.1:@@IPA_HTTPS_PORT@@:443
+Sysctl=net.ipv6.conf.all.disable_ipv6=0
+
+[Service]
+Restart=always
+# First start runs the whole FreeIPA installation (10-20 minutes).
+TimeoutStartSec=1800
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,35 @@
+# Headscale (tailnet control server) [+ Headplane web UI] — installed by
+# tak-management/deploy.
+#
+# Exposure:
+#   Headscale listens on 127.0.0.1:8080 (plain HTTP); nginx terminates TLS
+#   for https://@@HEADSCALE_HOST@@ (public: devices must reach it before
+#   they are on the tailnet). TLS in nginx also means certificate renewals
+#   only need an nginx reload (Headscale reads its own cert only at start).
+#   Headplane listens on 127.0.0.1:3000; nginx serves it at
+#   https://@@TAILNET_HOST@@/admin — tailnet only.
+name: tak-headscale
+
+services:
+  headscale:
+    image: @@HEADSCALE_IMAGE@@
+    container_name: headscale
+    restart: unless-stopped
+    command: serve
+    volumes:
+      - ./config:/etc/headscale:ro
+      - ./data:/var/lib/headscale
+    ports:
+      - "127.0.0.1:8080:8080"
+    extra_hosts:
+      # OIDC discovery of Keycloak through nginx on this host (works also
+      # when the public address is NATed and not on this machine).
+      - "@@KEYCLOAK_HOST@@:host-gateway"
+    networks: [default, stack]
+
+@@HEADPLANE_SERVICE@@
+
+networks:
+  stack:
+    name: @@STACK_NET@@
+    external: true

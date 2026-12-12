@@ -1,0 +1,91 @@
+# tak-management: TAK Onboard ATAK plugin, TAK Server plugin, TAKX plugin.
+# Keep out: secrets, machine-specific settings, build output, binaries that
+# are rebuilt from source, and third-party jars/SDK files that are not ours
+# to redistribute (each project's README says where to get them).
+
+# --- secrets and credentials -------------------------------------------------
+# Keys, certificates and key stores (signing keys, TAK client/admin certs,
+# trust stores).
+*.jks
+*.keystore
+*.bks
+*.p12
+*.pfx
+*.pem
+*.key
+*.crt
+*.cer
+*.der
+*.csr
+*.truststore
+# Environment / secret files.
+.env
+.env.*
+*.secret
+*.secrets
+secrets/
+# TAK Server plugin configuration from a real server (Headscale API key,
+# Keycloak client secret, admin certificate password) and its state file
+# (compromised-device records). Only examples with placeholders belong here.
+tak.server.plugins.takonboard.TakOnboardPlugin.yaml
+takonboard-state.json
+# Gradle credentials (takrepo.user/password etc.) belong in
+# ~/.gradle/gradle.properties, never in a project file.
+gradle-local.properties
+
+# --- machine-specific settings --------------------------------------------------
+# Android SDK / ATAK SDK paths on this machine.
+local.properties
+
+# --- build output ---------------------------------------------------------------
+build/
+.gradle/
+.kotlin/
+.cxx/
+.externalNativeBuild/
+captures/
+# TAKX plugin: native tunnel libraries (native/build.sh rebuilds them).
+takx-plugin/native/out/
+# ATAK plugin: Go bridge built with gomobile (see atak-plugin/README.md).
+atak-plugin/app/libs/
+# Release artifacts.
+*.apk
+*.aab
+*.zip
+*.tar.gz
+*.so
+*.dll
+*.dylib
+*.aar
+# Generated user manual.
+*.pdf
+
+# --- third-party files not to redistribute --------------------------------------
+# ATAK SDK lint/tooling unpacked by the takdev Gradle plugin.
+.takdev/
+# TAK Server jars (compile-time only, copied from a TAK Server install) and
+# other downloaded jars (JNA for the TAKX plugin).
+server-plugin/libs/
+takx-plugin/libs/
+# Any other jar, except the Gradle wrapper (needed to build).
+*.jar
+!**/gradle/wrapper/gradle-wrapper.jar
+
+# --- logs and crash dumps -------------------------------------------------------
+*.log
+hs_err_pid*.log
+replay_pid*.log
+*.hprof
+
+# --- IDE / OS --------------------------------------------------------------------
+.idea/
+*.iml
+.vscode/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# Deployment kit: the real config and anything generated from it
+deploy/deploy.conf
+deploy/**/secrets/

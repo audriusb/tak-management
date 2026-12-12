@@ -1,0 +1,24 @@
+// Headscale access policy — written once by tak-management/deploy, then
+// yours to edit (deploy never overwrites it). Reload: docker restart headscale
+// Syntax: https://tailscale.com/kb/1337/acl-syntax
+//
+// Default: every tailnet member may reach every other member and the server.
+// That is what TAK needs (devices talk to the server; video/peer features may
+// talk device to device).
+{
+  "acls": [
+    { "action": "accept", "src": ["*"], "dst": ["*:*"] }
+  ]
+
+  // Example of a tighter policy: users may only reach the TAK server's
+  // service ports; admins reach everything. Headscale users are named after
+  // the Keycloak login (e.g. "alice@" for OIDC users), groups are defined here.
+  //
+  // "groups": { "group:admins": ["alice@"] },
+  // "hosts":  { "takserver": "100.64.0.1/32" },
+  // "acls": [
+  //   { "action": "accept", "src": ["group:admins"], "dst": ["*:*"] },
+  //   { "action": "accept", "src": ["*"],
+  //     "dst": ["takserver:8089,8443,8446,8554,1935,8100"] }
+  // ]
+}

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round status indicator; its color is set in code per connection state. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <size android:width="14dp" android:height="14dp" />
+    <solid android:color="#888888" />
+</shape>

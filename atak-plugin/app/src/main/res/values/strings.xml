@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App -->
+    <string name="app_name">TAK Onboard</string>
+    <!-- description -->
+    <string name="app_desc">Joins the Headscale tailnet and configures the TAK server with one login</string>
+
+    <!-- Login pane -->
+    <string name="label_server">Server</string>
+    <string name="hint_server">server name, e.g. tak.example.com</string>
+    <string name="label_username">Username</string>
+    <string name="label_password">Password</string>
+    <string name="show_password">Show password</string>
+    <string name="tab_connect">Connect</string>
+    <string name="tab_users">Users</string>
+    <string name="tab_missions">Missions</string>
+    <string name="tab_devices">Devices</string>
+    <string name="tab_channels">Channels</string>
+    <!-- Placeholder in the empty password field when one is saved. -->
+    <string name="password_saved_hint">••••••••  (saved)</string>
+    <string name="autoconnect">Connect automatically when ATAK starts</string>
+    <string name="connect">Connect</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="status_idle">Not connected</string>
+    <string name="error_fields">Enter server, username and password</string>
+</resources>

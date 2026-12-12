@@ -1,0 +1,17 @@
+# nginx — TLS entry point of the stack, installed by tak-management/deploy.
+# Host network: binds 80/443 on all addresses and reaches the services on
+# 127.0.0.1. Certificates straight from /etc/letsencrypt (reloaded by the
+# renewal hook).
+name: tak-nginx
+
+services:
+  nginx:
+    image: @@NGINX_IMAGE@@
+    container_name: tak-nginx
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./keycloak-proxy.conf:/etc/nginx/keycloak-proxy.conf:ro
+      - ./tailnet-only.conf:/etc/nginx/tailnet-only.conf:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro

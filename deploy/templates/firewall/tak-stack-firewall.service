@@ -1,0 +1,14 @@
+# Loads the TAK stack host firewall at boot (tak-management/deploy).
+[Unit]
+Description=TAK stack host firewall (nftables table inet tak_stack)
+Wants=network-pre.target
+Before=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/tak-stack/firewall.nft
+ExecStop=/usr/sbin/nft delete table inet tak_stack
+
+[Install]
+WantedBy=multi-user.target

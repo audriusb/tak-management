@@ -1,0 +1,154 @@
+# tak-management server stack — deployment configuration.
+#
+# Copy to deploy.conf (same folder), fill in, then run ./deploy.sh check.
+# deploy.conf is ignored by git: it describes YOUR site. Passwords are NOT
+# set here: every password and key is generated on first run and kept under
+# $STACK_DIR/secrets (mode 0600), reused on every later run.
+#
+# Plain bash syntax (KEY="value"). Lines starting with # are comments.
+
+# --------------------------------------------------------------------------
+# Names
+# --------------------------------------------------------------------------
+# Two DNS zones (subdomains of a zone you control):
+#
+#  PUBLIC_DOMAIN    names reachable from the internet. Only two services
+#                   live here: Headscale (the tailnet's control server) and
+#                   Keycloak's login pages. Both must be reachable before a
+#                   device is on the tailnet.
+#  INTERNAL_DOMAIN  names that resolve to this server's TAILNET address
+#                   (100.64.x.y). Public DNS may hold them; they are useless
+#                   without a tailnet connection. TAK Server, video, maps
+#                   and all admin UIs live here.
+#
+# Both get a Let's Encrypt wildcard certificate (DNS-01 challenge), so the
+# zone's DNS must be editable through a certbot DNS plugin (see CERTBOT_*).
+PUBLIC_DOMAIN="tak.example.org"
+INTERNAL_DOMAIN="int.tak.example.org"
+
+# Host names derived from the two zones. The defaults are fine; change only
+# if you need other names.
+#HEADSCALE_HOST="hs.${PUBLIC_DOMAIN}"          # tailnet control server (public)
+#KEYCLOAK_HOST="sso.${PUBLIC_DOMAIN}"          # login pages (public)
+#KEYCLOAK_ADMIN_HOST="sso.${INTERNAL_DOMAIN}"  # Keycloak admin console (tailnet)
+#IPA_HOST="ipa.${INTERNAL_DOMAIN}"             # FreeIPA web UI + LDAP (tailnet)
+#TAILNET_HOST="${INTERNAL_DOMAIN}"             # this server on the tailnet: TAK, video, maps, Headplane
+#ONBOARD_NAME="vpn.${INTERNAL_DOMAIN}"         # what users type into TAK Onboard; resolves to 127.0.0.1
+
+# This server's public IPv4 address (A records of the public names).
+# Empty = detected from the default route (wrong behind NAT: then set it).
+PUBLIC_IPV4=""
+
+# Time zone of the containers.
+TZ="UTC"
+
+# --------------------------------------------------------------------------
+# Certificates (Let's Encrypt, DNS-01)
+# --------------------------------------------------------------------------
+# Contact for the Let's Encrypt account (expiry warnings). Empty = no e-mail.
+ACME_EMAIL="admin@example.org"
+# certbot DNS plugin: "cloudflare" is set up automatically from
+# CLOUDFLARE_API_TOKEN. Any other plugin: install it yourself and point
+# CERTBOT_DNS_ARGS at its options, e.g.
+#   CERTBOT_DNS_PLUGIN="route53"; CERTBOT_DNS_ARGS="--dns-route53"
+CERTBOT_DNS_PLUGIN="cloudflare"
+CERTBOT_DNS_ARGS=""
+# Use Let's Encrypt's staging CA while testing (untrusted certs, no limits).
+ACME_STAGING="no"
+# Cloudflare API token for certbot only (DNS-01 challenge records). Rights:
+# Zone -> DNS -> Edit on the zone(s) of both domains. If you restrict it by
+# client IP, include the server's IPv4 AND IPv6 address.
+# DNS records of the stack itself are manual: create them in your DNS
+# (./deploy.sh check prints the list). This kit never touches DNS.
+CLOUDFLARE_API_TOKEN=""
+
+# --------------------------------------------------------------------------
+# Identity: FreeIPA (directory) + Keycloak (login)
+# --------------------------------------------------------------------------
+# Kerberos realm / LDAP base of FreeIPA. Defaults: realm = INTERNAL_DOMAIN in
+# upper case, base DN = dc=... of INTERNAL_DOMAIN.
+#IPA_REALM=""
+# Keycloak realm that holds the users (created by the script).
+KC_REALM="tak"
+# Directory groups with this prefix are the TAK groups ("channels"): TAK
+# Server only looks at them, the admin plugins only list/manage them.
+GROUP_PREFIX="tak_"
+# Groups created on first run (prefix added). "admins" = may use the TAK
+# Onboard admin functions.
+INITIAL_GROUPS="admins users"
+ADMIN_GROUP="admins"
+# First user, created in FreeIPA and put into the admin group. Its password
+# is generated: ./deploy.sh show-secret initial_admin_password
+INITIAL_ADMIN_USER="takadmin"
+INITIAL_ADMIN_FIRST="TAK"
+INITIAL_ADMIN_LAST="Admin"
+
+# --------------------------------------------------------------------------
+# Tailnet (Headscale)
+# --------------------------------------------------------------------------
+# MagicDNS suffix of tailnet node names. Must differ from both domains above.
+#TAILNET_BASE_DOMAIN="ts.${INTERNAL_DOMAIN}"
+TAILNET_DNS="1.1.1.1 1.0.0.1"
+# Only members of these Keycloak groups may join the tailnet
+# (space-separated, e.g. "/tak_users /tak_admins"). Empty = every user.
+TAILNET_ALLOWED_GROUPS=""
+# Headscale user that owns this server's own tailnet node.
+TAILNET_SERVER_USER="server"
+# Name of this server on the tailnet (MagicDNS short name).
+TAILNET_SERVER_NAME="takserver"
+
+# --------------------------------------------------------------------------
+# TAK Server
+# --------------------------------------------------------------------------
+# REQUIRED: the "TAK Server Docker (hardened)" package, downloaded by you from
+# tak.gov (it cannot be redistributed). Path to the zip on this server, e.g.
+#   /root/takserver-docker-hardened-5.8-RELEASE-103.zip
+TAK_ZIP=""
+# Certificate authority names (TAK's own CA; client certs are issued by it).
+TAK_CA_NAME="TAK-Root-CA"
+TAK_CERT_STATE="State"
+TAK_CERT_CITY="City"
+TAK_CERT_ORG="TAK"
+TAK_CERT_OU="TAK"
+# Java heap sizes (MB). TAK sizes them from host RAM otherwise.
+TAK_API_HEAP="2048"
+TAK_MESSAGING_HEAP="1536"
+TAK_CONFIG_HEAP="256"
+TAK_PLUGINS_HEAP="256"
+TAK_RETENTION_HEAP="256"
+
+# Optional: TAK Onboard server plugin (admin functions, remote wipe, user
+# management from the apps). Download takonboard-server.jar from the
+# project's GitHub releases and give its path. Empty = not installed; TAK
+# Server and the tailnet work without it.
+TAKONBOARD_SERVER_JAR=""
+
+# --------------------------------------------------------------------------
+# Optional components (yes/no)
+# --------------------------------------------------------------------------
+ENABLE_HEADPLANE="yes"   # Headscale web UI, tailnet-only: https://TAILNET_HOST/admin
+ENABLE_MEDIAMTX="yes"    # video relay (RTSP 8554, RTMP 1935), tailnet-only
+ENABLE_MAPPROXY="yes"    # map tile cache/reprojection (8100), tailnet-only
+ENABLE_FIREWALL="yes"    # nftables: only SSH/80/443 public, rest tailnet-only
+
+# Extra ports TAK Onboard forwards through its tunnel besides the defaults
+# (TAK API 8443, RTSP 8554, RTMP 1935, MapProxy 8100). "5600/udp" for UDP.
+EXTRA_FORWARDS=""
+
+# SSH port: always left open by the firewall.
+SSH_PORT="22"
+
+# --------------------------------------------------------------------------
+# Images (pinned; tested versions)
+# --------------------------------------------------------------------------
+#KEYCLOAK_IMAGE="quay.io/keycloak/keycloak:26.7.2"
+#KEYCLOAK_DB_IMAGE="docker.io/library/postgres:17-alpine"
+#HEADSCALE_IMAGE="docker.io/headscale/headscale:0.25.1"
+#HEADPLANE_IMAGE="ghcr.io/tale/headplane:0.5.1"
+#FREEIPA_IMAGE="docker.io/freeipa/freeipa-server:almalinux-9"
+#MEDIAMTX_IMAGE="docker.io/bluenviron/mediamtx:1.11.3"
+#MAPPROXY_IMAGE="ghcr.io/mapproxy/mapproxy/mapproxy:8.1.1-nginx"
+#NGINX_IMAGE="docker.io/library/nginx:1.27-alpine"
+
+# Where everything is installed on this server.
+#STACK_DIR="/opt/tak-stack"

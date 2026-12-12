@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ATAK/TAKX map source for a MapProxy WMS layer (example).
+     Host: ONBOARD_NAME for TAK Onboard users (tunnel forwards 8100), or the
+     server's tailnet name for plain Tailscale users.
+     north/east/south/west: the layer's extent in EPSG:3857 metres (ATAK only
+     requests tiles inside it). maxZoom above the data's finest level is fine:
+     MapProxy upsamples. -->
+<customWmsMapSource>
+    <name>National base + overlay</name>
+    <version>1.3.0</version>
+    <minZoom>0</minZoom>
+    <maxZoom>20</maxZoom>
+    <tileType>png</tileType>
+    <url>http://vpn.int.tak.example.org:8100/mapproxy/service?</url>
+    <coordinatesystem>EPSG:3857</coordinatesystem>
+    <layers>national_base_overlay</layers>
+    <styles></styles>
+    <north>7350000.0</north>
+    <east>1150000.0</east>
+    <south>6230000.0</south>
+    <west>1000000.0</west>
+    <backgroundColor>#000000</backgroundColor>
+    <aditionalparameters>&amp;transparent=true</aditionalparameters>
+</customWmsMapSource>

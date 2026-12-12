@@ -1,0 +1,13 @@
+# MediaMTX (video relay: drones, cameras, ATAK video) — installed by
+# tak-management/deploy. Host network: RTSP over UDP needs many ports.
+# Reachable on the tailnet only (the firewall blocks 8554/1935 elsewhere).
+name: tak-mediamtx
+
+services:
+  mediamtx:
+    image: @@MEDIAMTX_IMAGE@@
+    container_name: mediamtx
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./mediamtx.yml:/mediamtx.yml:ro

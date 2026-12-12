@@ -1,0 +1,66 @@
+# Keycloak (login) + its database — installed by tak-management/deploy.
+#
+# Exposure: Keycloak listens on 127.0.0.1:7080 only. nginx publishes
+#   https://@@KEYCLOAK_HOST@@        login pages only (/realms, /resources) — public
+#   https://@@KEYCLOAK_ADMIN_HOST@@  everything incl. admin console — tailnet only
+# Headscale, Headplane and the TAK Onboard server plugin reach it inside the
+# "@@STACK_NET@@" docker network as http://keycloak:8080.
+name: tak-keycloak
+
+services:
+  keycloak-db:
+    image: @@KEYCLOAK_DB_IMAGE@@
+    container_name: keycloak-db
+    restart: unless-stopped
+    env_file:
+      # POSTGRES_PASSWORD (0600, generated; not in this file)
+      - ./db.env
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+    volumes:
+      - ./db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  keycloak:
+    image: @@KEYCLOAK_IMAGE@@
+    container_name: keycloak
+    restart: unless-stopped
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
+    command: ["start"]
+    env_file:
+      # KC_DB_PASSWORD and KC_BOOTSTRAP_ADMIN_PASSWORD (0600, not in this file)
+      - ./keycloak.env
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://keycloak-db:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      # Hostname v2: users see the public name; the admin console lives on
+      # the tailnet-only name. Back-channel requests from other containers
+      # (http://keycloak:8080) are allowed.
+      KC_HOSTNAME: https://@@KEYCLOAK_HOST@@
+      KC_HOSTNAME_ADMIN: https://@@KEYCLOAK_ADMIN_HOST@@
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      TZ: @@TZ@@
+    extra_hosts:
+      # FreeIPA runs in podman on this host; LDAP by its real name so the
+      # Let's Encrypt certificate matches.
+      - "@@IPA_HOST@@:host-gateway"
+    ports:
+      - "127.0.0.1:7080:8080"
+    networks: [default, stack]
+
+networks:
+  stack:
+    name: @@STACK_NET@@
+    external: true

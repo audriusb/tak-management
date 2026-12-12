@@ -1,0 +1,137 @@
+# MapProxy example: a national-grid tile service reprojected to WebMercator
+# for ATAK/TAKX, with an overlay layer composited on top.
+#
+# All URLs, names, boxes and resolutions here are PLACEHOLDERS. Take the
+# real values from your source's WMTS GetCapabilities (TileMatrixSet: CRS,
+# top-left corner, scale denominators, tile size). See README.md.
+#
+# Pipeline per layer:
+#   source (tiles in the national grid, fetched on demand)
+#     -> *_native_cache  (same grid, NOT stored: only adapts the source)
+#     -> *_wm_cache      (reprojected to EPSG:3857, STORED on disk)
+#     -> layer           (served over WMS/WMTS/TMS)
+
+services:
+  demo:
+  tms:
+    use_grid_names: true
+  wmts:
+    restful: true
+    kvp: true
+  wms:
+    # ATAK's WMS map sources ask for PNG in EPSG:3857
+    image_formats: ['image/png']
+    srs: ['EPSG:3857', 'EPSG:4326']
+
+sources:
+  # Base map of the national service (tile URL template of the source).
+  national_base_source:
+    type: tile
+    url: "https://maps.example.gov/tiles/base/%(z)s/%(y)s/%(x)s.png"
+    grid: national_base_grid
+    # Tiles outside the service's area answer 404/500: show them as
+    # transparent and do NOT cache that answer (it may be a hiccup).
+    on_error:
+      404: {response: transparent, cache: False}
+      500: {response: transparent, cache: False}
+    # Never ask the source outside its coverage.
+    coverage:
+      bbox: [300000.0, 5200000.0, 900000.0, 6100000.0]   # placeholder, in the national CRS
+      srs: 'EPSG:25832'
+
+  # Topographic overlay (transparent PNG) of the same service.
+  national_overlay_source:
+    type: tile
+    url: "https://maps.example.gov/tiles/overlay/%(z)s/%(y)s/%(x)s.png"
+    grid: national_base_grid
+    transparent: true
+    on_error:
+      404: {response: transparent, cache: False}
+      500: {response: transparent, cache: False}
+    coverage:
+      bbox: [300000.0, 5200000.0, 900000.0, 6100000.0]
+      srs: 'EPSG:25832'
+
+layers:
+  - name: national_base
+    title: National base map
+    sources: [national_base_wm_cache]
+  - name: national_base_overlay
+    title: National base map + overlay
+    sources: [national_combined_wm_cache]
+
+caches:
+  # 1. Native grid, not stored: lets MapProxy read the source tile by tile.
+  national_base_native_cache:
+    grids: [national_base_grid]
+    sources: [national_base_source]
+    disable_storage: true
+    image: {transparent: true}
+  national_overlay_native_cache:
+    grids: [national_base_grid]
+    sources: [national_overlay_source]
+    disable_storage: true
+    image: {transparent: true}
+
+  # 2. Reprojected to WebMercator and stored: this is what clients hit.
+  national_base_wm_cache:
+    grids: [wm_national]
+    sources: [national_base_native_cache]
+    image: {transparent: true}
+  national_overlay_wm_cache:
+    grids: [wm_national]
+    sources: [national_overlay_native_cache]
+    image: {transparent: true}
+
+  # 3. Composite: base first, overlay drawn on top (order matters).
+  national_combined_wm_cache:
+    grids: [wm_national]
+    sources: [national_base_wm_cache, national_overlay_wm_cache]
+    image: {transparent: true}
+
+grids:
+  # The source's own tile grid, copied from its TileMatrixSet.
+  national_base_grid:
+    srs: 'EPSG:25832'          # the national CRS
+    bbox_srs: 'EPSG:25832'
+    origin: 'nw'               # WMTS: top-left corner
+    tile_size: [256, 256]      # 512 for many newer services
+    # Extent of the tile matrix (NOT the country): xmin, ymin, xmax, ymax.
+    # ymax = TopLeftCorner Y; xmin = TopLeftCorner X.
+    bbox: [-46133.17, 5048875.26, 1206211.10, 6301219.54]
+    # res = ScaleDenominator x 0.00028 (OGC: 0.28 mm pixels), one per level
+    res: [
+      1120.0,  #  0  1:4 000 000
+       560.0,  #  1  1:2 000 000
+       280.0,  #  2  1:1 000 000
+       140.0,  #  3  1:500 000
+        70.0,  #  4  1:250 000
+        28.0,  #  5  1:100 000
+        14.0,  #  6  1:50 000
+         7.0,  #  7  1:25 000
+         2.8,  #  8  1:10 000
+         1.4,  #  9  1:5 000
+         0.7,  # 10  1:2 500
+         0.28, # 11  1:1 000
+    ]
+
+  # Stored WebMercator grid limited to the country and using the SAME
+  # resolution ladder: every stored level is made from exactly one source
+  # level (no blurry in-between scaling), and nothing outside the country
+  # is ever computed or stored. Clients use WMS (any bbox/zoom), so these
+  # levels need not match the usual XYZ zoom levels.
+  wm_national:
+    base: GLOBAL_WEBMERCATOR
+    bbox: [300000.0, 5200000.0, 900000.0, 6100000.0]   # = source coverage
+    bbox_srs: 'EPSG:25832'
+    res: [1120.0, 560.0, 280.0, 140.0, 70.0, 28.0, 14.0, 7.0, 2.8, 1.4, 0.7, 0.28]
+
+globals:
+  image:
+    # Maps with text and thin lines stay sharp with nearest; use bilinear
+    # for aerial imagery.
+    resampling_method: nearest
+  cache:
+    concurrent_tile_creators: 8
+    # One file for identical single-color tiles (empty land, water).
+    link_single_color_images: true

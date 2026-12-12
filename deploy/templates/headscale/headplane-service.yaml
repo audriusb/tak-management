@@ -1,0 +1,16 @@
+  headplane:
+    image: @@HEADPLANE_IMAGE@@
+    container_name: headplane
+    restart: unless-stopped
+    depends_on: [headscale]
+    volumes:
+      - ./headplane.yaml:/etc/headplane/config.yaml:ro
+      # Headplane edits Headscale's config/policy and restarts it through
+      # docker (integration.docker in headplane.yaml).
+      - ./config:/etc/headscale
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+    extra_hosts:
+      - "@@KEYCLOAK_HOST@@:host-gateway"
+    networks: [default, stack]

@@ -1,0 +1,74 @@
+# TAK Server (hardened images built from your tak.gov package) — installed
+# by tak-management/deploy.
+#
+# The hardened image ships /opt/tak inside the image and runs as uid 1001;
+# only configuration and state are mounted (files owned 1001:0).
+name: tak-takserver
+
+volumes:
+  # Named volume, not a bind mount: the DB image ships an initialised
+  # cluster that docker copies only into an empty named volume.
+  pgdata:
+
+services:
+  takserver-db:
+    image: @@TAK_DB_IMAGE@@
+    container_name: takserver-db
+    restart: unless-stopped
+    networks:
+      default:
+        aliases: [tak-database]     # CoreConfig.xml connects to this name
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # the DB setup reads the martiuser password from CoreConfig.xml
+      - ./CoreConfig.xml:/opt/tak/CoreConfig.xml:ro
+    mem_limit: 2g
+    healthcheck:
+      # The image's own check also verifies a file list that some builds
+      # (e.g. arm64) do not contain; pg_isready is the meaningful part.
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  takserver:
+    image: @@TAK_IMAGE@@
+    container_name: takserver
+    restart: unless-stopped
+    depends_on: [takserver-db]
+    ports:
+      - "8089:8089"   # CoT streaming (TLS, client cert)
+      - "8443:8443"   # API / web UI (client cert)
+      - "8446:8446"   # certificate enrollment (LDAP user + password)
+    environment:
+      # Image health check: https://localhost:8443/Marti/api/missions with
+      # certs/files/<name>.p12. admin-health.p12 is admin.p12 re-exported with
+      # AES: the original uses legacy RC2, which the image's OpenSSL 3 rejects.
+      ADMIN_CERT_NAME: admin-health
+      CONFIG_MAX_HEAP: "@@TAK_CONFIG_HEAP@@"
+      API_MAX_HEAP: "@@TAK_API_HEAP@@"
+      MESSAGING_MAX_HEAP: "@@TAK_MESSAGING_HEAP@@"
+      PLUGIN_MANAGER_MAX_HEAP: "@@TAK_PLUGINS_HEAP@@"
+      RETENTION_MAX_HEAP: "@@TAK_RETENTION_HEAP@@"
+      TZ: @@TZ@@
+    env_file:
+      - ./takserver.env     # ADMIN_CERT_PASS (0600)
+    extra_hosts:
+      # FreeIPA (podman, this host) by its real name: LDAPS certificate matches.
+      - "@@IPA_HOST@@:host-gateway"
+    volumes:
+      - ./CoreConfig.xml:/opt/tak/CoreConfig.xml
+      - ./UserAuthenticationFile.xml:/opt/tak/UserAuthenticationFile.xml
+      - ./certs:/opt/tak/certs/files
+      - ./logs:/opt/tak/logs
+      - ./mission-archive:/opt/tak/mission-archive
+      # Server plugins (jars) and their settings (conf/plugins/<class>.yaml).
+      - ./lib:/opt/tak/lib
+      - ./plugins-conf:/opt/tak/conf/plugins
+    mem_limit: 6g
+    networks: [default, stack]
+
+networks:
+  stack:
+    name: @@STACK_NET@@
+    external: true

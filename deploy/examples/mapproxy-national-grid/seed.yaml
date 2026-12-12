@@ -1,0 +1,24 @@
+# Seeding for the national-grid example (placeholders, see README.md).
+# Run: docker exec mapproxy mapproxy-seed -f config/mapproxy.yaml -s config/seed.yaml
+# Respect the source's terms: many national services forbid or limit bulk
+# downloads. Seed only what you are allowed to.
+
+seeds:
+  # Whole country, overview levels; re-fetch tiles older than 40 weeks.
+  national_overview:
+    caches: [national_base_wm_cache, national_combined_wm_cache]
+    levels: {from: 0, to: 6}
+    refresh_before: {weeks: 40}
+
+  # Detail levels only for the area you operate in (offline use).
+  national_area_detail:
+    caches: [national_base_wm_cache]
+    coverages: [operating_area]
+    levels: {from: 7, to: 10}
+    refresh_before: {weeks: 40}
+
+coverages:
+  operating_area:
+    # placeholder box, lon/lat
+    bbox: [9.50, 54.20, 10.30, 54.60]
+    srs: 'EPSG:4326'

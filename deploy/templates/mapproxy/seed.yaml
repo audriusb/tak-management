@@ -1,0 +1,15 @@
+# MapProxy seeding (pre-filling the cache) — written ONCE, then yours.
+# Run:  docker exec mapproxy mapproxy-seed -f config/mapproxy.yaml -s config/seed.yaml
+#
+# Respect the source's usage policy: the OSM example seeds only overview
+# levels. For your own sources, bound deep levels by a coverage (bbox of
+# your area) — see deploy/examples/mapproxy-national-grid/seed.yaml.
+
+seeds:
+  osm_overview:
+    caches: [osm_cache]
+    grids: [webmercator]
+    levels:
+      to: 6
+
+coverages: {}

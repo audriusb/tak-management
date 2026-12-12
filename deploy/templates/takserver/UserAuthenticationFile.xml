@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- Local TAK users, created empty by tak-management/deploy. TAK manages
+     this file itself: the deploy step registers the admin client
+     certificate (certs/files/admin.pem) with UserManager certmod -A.
+     Everyone else comes from FreeIPA (LDAP). -->
+<UserAuthenticationFile xmlns="http://bbn.com/marti/xml/bindings"/>
